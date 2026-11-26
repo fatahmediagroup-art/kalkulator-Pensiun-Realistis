@@ -128,7 +128,7 @@
                         <input type="number" min="0" x-model.number="formData.tanggunganOrg" @input="persist" placeholder="0"
                                class="w-full px-3.5 py-2.5 border border-[#E2DCCD] rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#F2B01E]">
                         <p class="text-[11px] text-gray-500 mt-1">
-                            Acuan Dana Darurat Aktif: <strong class="text-[#4A3B32]" x-text="multiplierDD + ' Bulan'"></strong> (1-2 org = 3 bln, 3-4 org = 6 bln, &gt;4 org = 12 bln).
+                            Acuan Dana Darurat Masa Kerja: <strong class="text-[#4A3B32]" x-text="multiplierDD + ' Bulan'"></strong> (1-2 org = 3 bln, 3-4 org = 6 bln, &gt;4 org = 12 bln).
                         </p>
                     </div>
 
@@ -241,8 +241,18 @@
                             <span class="text-xs font-bold text-[#4A3B32]">Total Hutang (Otomatis):</span>
                             <span class="text-sm font-extrabold text-[#1A1A1A]" x-text="formatRupiah(totalHutangTab2)"></span>
                         </div>
-                        <p class="text-[10px] text-gray-500 mt-0.5">Cicilan &times; Sisa Bulan (informatif, tidak otomatis masuk Tab 5).</p>
+                        <p class="text-[10px] text-gray-500 mt-0.5">Cicilan &times; Sisa Bulan (informatif, tidak otomatis masuk Tab 5). Ini total sisa pembayaran termasuk bunga, bukan sisa pokok, jadi kekayaan bersih bisa sedikit lebih rendah dari kondisi sebenarnya.</p>
                     </div>
+
+                    <!-- Peringatan validasi input -->
+                    <template x-if="peringatanInput.length > 0">
+                        <div class="bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-1">
+                            <div class="text-[11px] font-extrabold text-amber-800">Cek ulang isian Anda</div>
+                            <template x-for="(w, i) in peringatanInput" :key="i">
+                                <p class="text-[11px] text-amber-800 leading-snug" x-text="'• ' + w"></p>
+                            </template>
+                        </div>
+                    </template>
                 </div>
 
                 <!-- Aset Hari Ini -->
@@ -318,15 +328,36 @@
                             <span class="text-[10px] uppercase tracking-wider text-[#F2B01E] font-bold block">Skor Kesehatan Finansial</span>
                             <span class="text-2xl font-extrabold text-white" x-text="skorKesehatan + ' / 100'"></span>
                         </div>
-                        <span :class="!hasAnyFinancialData ? 'bg-white/20 text-gray-200' : (skorKesehatan >= 75 ? 'bg-[#16A34A] text-white' : (skorKesehatan >= 50 ? 'bg-[#F2B01E] text-[#1A1A1A]' : 'bg-red-600 text-white'))"
+                        <span :class="warnaLabelSkor"
                               class="px-3 py-1 rounded-full text-xs font-extrabold"
-                              x-text="!hasAnyFinancialData ? 'Belum Diisi' : (skorKesehatan >= 75 ? 'Sehat Prima' : (skorKesehatan >= 50 ? 'Cukup Sehat' : 'Waspada'))">
+                              x-text="labelSkor">
                         </span>
                     </div>
 
-                    <div class="flex justify-between text-xs">
-                        <span class="text-gray-300">Kekayaan Bersih (Net Worth):</span>
-                        <strong class="text-[#F2B01E]" x-text="formatRupiah(totalAsetBersih)"></strong>
+                    <template x-if="labelDibatasi">
+                        <p class="text-[11px] text-orange-300 bg-orange-500/10 border border-orange-500/30 rounded-lg px-2.5 py-2 leading-snug">
+                            Skor dibatasi maksimal 50: dana darurat Anda kurang dari 1 bulan pengeluaran. Skor tinggi tidak berarti aman bila kas tidak ada.
+                        </p>
+                    </template>
+
+                    <div class="space-y-1.5">
+                        <div class="flex justify-between text-xs">
+                            <span class="text-gray-300">Kekayaan Bersih (Net Worth):</span>
+                            <strong class="text-[#F2B01E]" x-text="formatRupiah(totalAsetBersih)"></strong>
+                        </div>
+                        <div class="flex justify-between text-[11px] pl-3">
+                            <span class="text-gray-400">Aset likuid (tunai, investasi, emas):</span>
+                            <span class="text-gray-200 font-semibold" x-text="formatRupiah(asetLikuid)"></span>
+                        </div>
+                        <div class="flex justify-between text-[11px] pl-3">
+                            <span class="text-gray-400">Aset pribadi (rumah, kendaraan, perhiasan):</span>
+                            <span class="text-gray-200 font-semibold" x-text="formatRupiah(asetPribadi)"></span>
+                        </div>
+                        <div class="flex justify-between text-[11px] pl-3">
+                            <span class="text-gray-400">Total hutang:</span>
+                            <span class="text-gray-200 font-semibold" x-text="'- ' + formatRupiah(totalHutangTab2)"></span>
+                        </div>
+                        <p class="text-[10px] text-gray-500 pl-3 leading-snug">Aset pribadi tidak bisa dipakai membayar kebutuhan bulanan kecuali dijual. Lihat aset likuid untuk kekuatan kas yang sebenarnya.</p>
                     </div>
 
                     <div class="space-y-1.5 pt-1">
@@ -379,7 +410,7 @@
                     <span class="text-[10px] uppercase tracking-wider text-[#F2B01E] font-bold block">Total Kebutuhan Dana Selama Masa Pensiun</span>
                     <div class="text-2xl font-extrabold text-white" x-text="formatRupiah(totalKebutuhanDanaPensiun)"></div>
                     <p class="text-[11px] text-[#E2DCCD] leading-relaxed">
-                        Akumulasi kebutuhan biaya hidup selama <strong x-text="durasiPensiun + ' tahun'"></strong> (<span x-text="(durasiPensiun * 12) + ' bulan'"></span>) masa pensiun tanpa asumsi imbal hasil agresif.
+                        Akumulasi kebutuhan biaya hidup selama <strong x-text="durasiPensiun + ' tahun'"></strong> (<span x-text="(durasiPensiun * 12) + ' bulan'"></span>) masa pensiun, dengan biaya hidup tetap naik 4% per tahun selama pensiun dan tanpa asumsi imbal hasil agresif.
                     </p>
                 </div>
             </div>
@@ -387,7 +418,7 @@
             <!-- ==================== TAB 4: KESIAPAN DANA ==================== -->
             <div x-show="tab === 4" class="space-y-4">
                 <div class="bg-[#F0EEE6] p-4 rounded-2xl border border-[#E2DCCD]">
-                    <h2 class="text-sm font-extrabold text-[#4A3B32]">4. Kesiapan Dana & Realita Dana Darurat</h2>
+                    <h2 class="text-sm font-extrabold text-[#4A3B32]">4. Kesiapan Dana & Cadangan Kas Pensiun</h2>
                     <p class="text-xs text-gray-600 mt-0.5">Gabungkan aset likuid hari ini dengan estimasi dana pesangon/JHT/DPLK saat pensiun.</p>
                 </div>
 
@@ -434,17 +465,18 @@
                     </div>
                 </div>
 
-                <!-- Filter Realita Dana Darurat & Evaluasi -->
+                <!-- Filter Cadangan Kas & Evaluasi -->
                 <div class="bg-[#1A1A1A] text-[#F0EEE6] p-4 rounded-2xl shadow-md space-y-2.5">
-                    <div class="text-[10px] uppercase tracking-wider text-[#F2B01E] font-bold">Filter Realita Dana Darurat & Kesiapan</div>
+                    <div class="text-[10px] uppercase tracking-wider text-[#F2B01E] font-bold">Filter Cadangan Kas & Kesiapan</div>
                     <div class="flex justify-between text-xs">
                         <span>Total Dana Cair Bruto:</span>
                         <strong x-text="formatRupiah(totalDanaCairBruto)"></strong>
                     </div>
                     <div class="flex justify-between text-xs">
-                        <span>Cadangan Dana Darurat 12 Bln Pensiun:</span>
+                        <span>Cadangan Kas Awal Pensiun (12 Bln):</span>
                         <strong class="text-amber-300" x-text="'- ' + formatRupiah(danaDarurat12Bln)"></strong>
                     </div>
+                    <p class="text-[10px] text-gray-400 leading-snug">Beda dengan dana darurat masa kerja di Tab 2: setelah pensiun tidak ada gaji masuk, jadi cadangan kas selalu dihitung 12 bulan.</p>
                     <div class="flex justify-between text-xs border-t border-white/15 pt-2">
                         <span>Dana Siap Pensiun Bersih:</span>
                         <strong class="text-[#F2B01E]" x-text="formatRupiah(danaSiapPensiunBersihTab4)"></strong>
@@ -578,7 +610,7 @@
                                @input="onModalBisnisInput($event)"
                                class="w-full px-3 py-2 border border-[#E2DCCD] rounded-xl text-sm font-semibold">
                         <p class="text-[11px] text-gray-600 mt-1">
-                            Proporsi Modal: <strong class="text-[#4A3B32]" x-text="persenModalBisnis.toFixed(1) + '%'"></strong> dari sisa dana setelah Dana Darurat 12 bln (<span x-text="formatRupiah(sisaSetelahDD12)"></span>).
+                            Proporsi Modal: <strong class="text-[#4A3B32]" x-text="persenModalBisnis.toFixed(1) + '%'"></strong> dari sisa dana setelah Cadangan Kas 12 bln (<span x-text="formatRupiah(sisaSetelahDD12)"></span>).
                         </p>
                     </div>
 
@@ -602,10 +634,10 @@
                     <!-- Ember 1 -->
                     <div class="bg-[#F0EEE6] p-3 rounded-xl border border-[#E2DCCD] space-y-1">
                         <div class="flex justify-between items-center text-xs">
-                            <span class="font-extrabold text-[#4A3B32]">Ember 1 — Kas Likuid (DD 12 Bln):</span>
+                            <span class="font-extrabold text-[#4A3B32]">Ember 1 — Kas Likuid (Cadangan 12 Bln):</span>
                             <span class="font-extrabold text-[#1A1A1A]" x-text="formatRupiah(ember1KasLikuid)"></span>
                         </div>
-                        <p class="text-[10px] text-gray-600">Terisi otomatis untuk menyimpan Dana Darurat 12 bulan masa pensiun.</p>
+                        <p class="text-[10px] text-gray-600">Terisi otomatis untuk menyimpan Cadangan Kas 12 bulan pertama masa pensiun.</p>
                     </div>
 
                     <!-- Ember 2 (Fleksibel) -->
@@ -684,13 +716,13 @@
                     <p class="text-xs text-gray-600 mt-0.5">Evaluasi komprehensif rencana pensiun realistis Anda.</p>
                 </div>
 
-                <!-- Modul AI Gemini Flash Lite -->
+                <!-- Analisis otomatis (dihitung di perangkat, tanpa layanan AI eksternal) -->
                 <div class="bg-white p-4 rounded-2xl border-2 border-[#F2B01E] shadow-sm space-y-2.5">
                     <div class="flex items-center space-x-2.5 border-b border-[#E2DCCD] pb-2">
-                        <div class="w-8 h-8 rounded-xl bg-[#4A3B32] text-[#F2B01E] flex items-center justify-center font-bold text-sm">AI</div>
+                        <div class="w-8 h-8 rounded-xl bg-[#4A3B32] text-[#F2B01E] flex items-center justify-center font-bold text-sm">PR</div>
                         <div>
-                            <h3 class="text-xs font-extrabold text-[#4A3B32]">Analisis AI — Gemini Flash Lite</h3>
-                            <p class="text-[10px] text-gray-500">Audit otomatis strategi 3 Ember & uji ketahanan Tab 5</p>
+                            <h3 class="text-xs font-extrabold text-[#4A3B32]">Analisis Otomatis PRea</h3>
+                            <p class="text-[10px] text-gray-500">Audit strategi 3 Ember & uji ketahanan Tab 5, dihitung langsung di perangkat Anda</p>
                         </div>
                     </div>
                     <div class="text-xs text-gray-700 leading-relaxed space-y-2" x-html="aiAnalysisHtml"></div>
@@ -940,13 +972,62 @@
                     return this.totalAsetBersih > 0 ? ((hartaInvestasi + nilaiEmas) / this.totalAsetBersih) * 100 : 0;
                 },
 
+                // Aset yang bisa dicairkan relatif cepat (tanpa harta pribadi)
+                get asetLikuid() {
+                    return (Number(this.formData.hartaTunai) || 0) +
+                           (Number(this.formData.hartaInvestasi) || 0) +
+                           this.nilaiTotalEmas;
+                },
+
+                get asetPribadi() {
+                    return Number(this.formData.hartaPribadi) || 0;
+                },
+
+                // Kelincahan = berapa BULAN pengeluaran wajib yang bisa ditutup aset likuid
                 get kelincahanKekayaan() {
-                    const hartaTunai = Number(this.formData.hartaTunai) || 0;
-                    return this.totalAsetBersih > 0 ? (hartaTunai / this.totalAsetBersih) * 100 : 0;
+                    const keluar = this.totalPengeluaranBulananSekarang;
+                    return keluar > 0 ? this.asetLikuid / keluar : 0;
+                },
+
+                // Dana darurat murni = tabungan tunai / pengeluaran wajib bulanan (rutin + cicilan)
+                get danaDaruratBulan() {
+                    const keluar = this.totalPengeluaranBulananSekarang;
+                    return keluar > 0 ? (Number(this.formData.hartaTunai) || 0) / keluar : 0;
+                },
+
+                get danaDaruratKritis() {
+                    return this.hasAnyFinancialData && this.totalPengeluaranBulananSekarang > 0 && this.danaDaruratBulan < 1;
                 },
 
                 get ketahananKeuangan() {
                     return this.totalAsetKotor > 0 ? (this.totalAsetBersih / this.totalAsetKotor) * 100 : 0;
+                },
+
+                get peringatanInput() {
+                    const w = [];
+                    const pemasukan = this.totalPemasukanBulanan;
+                    const cicilan = Number(this.formData.cicilanUtang) || 0;
+                    const sisaBln = Number(this.formData.sisaBulanCicilan) || 0;
+                    const rutin = Number(this.formData.pengeluaranRutin) || 0;
+                    const tabung = Number(this.formData.kemampuanMenabung) || 0;
+                    const anyData = this.totalPemasukanBulanan > 0 || rutin > 0 || cicilan > 0 || this.totalAsetKotor > 0;
+                    if (!anyData) return w;
+                    if (pemasukan <= 0 && !this.isRetiredAge) {
+                        w.push('Pemasukan bulanan masih kosong, rasio tabungan dan cicilan tidak bisa dihitung.');
+                    }
+                    if (rutin <= 0) {
+                        w.push('Pengeluaran rutin masih kosong, dana darurat dan kelincahan kekayaan tidak bisa dihitung.');
+                    }
+                    if (pemasukan > 0 && cicilan > pemasukan) {
+                        w.push('Cicilan (' + this.formatRupiah(cicilan) + ') lebih besar dari total pemasukan. Cek ulang isian.');
+                    }
+                    if (pemasukan > 0 && (tabung + rutin + cicilan) > pemasukan) {
+                        w.push('Tabungan + pengeluaran + cicilan (' + this.formatRupiah(tabung + rutin + cicilan) + ') melebihi pemasukan (' + this.formatRupiah(pemasukan) + '). Salah satu angka kemungkinan keliru.');
+                    }
+                    if (cicilan > 0 && sisaBln <= 0) {
+                        w.push('Cicilan terisi tapi sisa durasi 0 bulan, total hutang dihitung Rp 0 sehingga kekayaan bersih terlihat lebih besar dari sebenarnya.');
+                    }
+                    return w;
                 },
 
                 get hasAnyFinancialData() {
@@ -958,89 +1039,136 @@
                 },
 
                 get indikatorKesehatanList() {
-            const pemasukan = this.totalPemasukanBulanan;
-            const gaji = this.isRetiredAge ? 0 : (Number(this.formData.gajiBulanan) || 0);
-            const tabunganBulan = Number(this.formData.kemampuanMenabung) || 0;
-            const savingRatio = gaji > 0 ? (tabunganBulan / gaji) * 100 : (tabunganBulan > 0 ? 100 : 0);
+                    const HIJAU = 'text-[#16A34A]', KUNING = 'text-[#F2B01E]', MERAH = 'text-red-400';
+                    const pemasukan = this.totalPemasukanBulanan;
+                    const keluar = this.totalPengeluaranBulananSekarang;
+                    const tabunganBulan = Number(this.formData.kemampuanMenabung) || 0;
+                    // Rasio tabungan dihitung terhadap TOTAL pemasukan (konsisten dengan rasio cicilan)
+                    const savingRatio = pemasukan > 0 ? (tabunganBulan / pemasukan) * 100 : 0;
 
-            // Target Dana Darurat = (Pengeluaran Bulanan + Cicilan Utang per Bulan) x Multiplier Bulan
-            const ddTargetAktif = this.totalPengeluaranBulananSekarang * this.multiplierDD;
-            const hartaTunai = Number(this.formData.hartaTunai) || 0;
-            const defisitDD = Math.max(0, ddTargetAktif - hartaTunai);
+                    const ddTargetAktif = keluar * this.multiplierDD;
+                    const hartaTunai = Number(this.formData.hartaTunai) || 0;
+                    const ddBulan = this.danaDaruratBulan;
+                    const ddInfo = ddBulan.toFixed(1) + ' dari ' + this.multiplierDD + ' bln';
 
-            const cicilan = Number(this.formData.cicilanUtang) || 0;
-            const dsr = pemasukan > 0 ? (cicilan / pemasukan) * 100 : (cicilan === 0 ? 0 : 100);
+                    const cicilan = Number(this.formData.cicilanUtang) || 0;
+                    const dsr = pemasukan > 0 ? (cicilan / pemasukan) * 100 : (cicilan === 0 ? 0 : 100);
 
-            const hartaMenghasilkan = this.rasioHartaMenghasilkan;
+                    const hartaMenghasilkan = this.rasioHartaMenghasilkan;
                     const kelincahan = this.kelincahanKekayaan;
                     const ketahanan = this.ketahananKeuangan;
                     const proteksi = this.formData.proteksiKesehatan || '';
+
+                    // Dana darurat: <1 bulan = merah, 1 bulan s/d di bawah target = kuning, >= target = hijau
+                    let dd;
+                    if (keluar <= 0) {
+                        dd = { statusText: 'Isi pengeluaran dulu', warnaClass: KUNING, sehat: false, nilai: 0 };
+                    } else if (hartaTunai >= ddTargetAktif) {
+                        dd = { statusText: ddInfo + ' • Aman', warnaClass: HIJAU, sehat: true };
+                    } else if (ddBulan >= 1) {
+                        dd = { statusText: ddInfo + ' • Hati-hati', warnaClass: KUNING, sehat: false };
+                    } else {
+                        dd = { statusText: ddInfo + ' • Perlu ditangani', warnaClass: MERAH, sehat: false };
+                    }
+
+                    // Kelincahan: aset likuid (tunai + investasi + emas) dalam hitungan bulan pengeluaran
+                    let kel;
+                    if (keluar <= 0) {
+                        kel = { statusText: 'Isi pengeluaran dulu', warnaClass: KUNING, sehat: false, nilai: 0 };
+                    } else if (kelincahan >= 12) {
+                        kel = { statusText: kelincahan.toFixed(1) + ' bln • Aman', warnaClass: HIJAU, sehat: true };
+                    } else if (kelincahan >= 6) {
+                        kel = { statusText: kelincahan.toFixed(1) + ' bln • Hati-hati', warnaClass: KUNING, sehat: false };
+                    } else {
+                        kel = { statusText: kelincahan.toFixed(1) + ' bln • Perlu ditangani', warnaClass: MERAH, sehat: false };
+                    }
 
                     return [
                         {
                             label: '1. Rasio Tabungan (>=10%)',
                             ...(savingRatio >= 10
-                                ? { statusText: savingRatio.toFixed(1) + '% • Aman', warnaClass: 'text-[#16A34A]', sehat: true }
+                                ? { statusText: savingRatio.toFixed(1) + '% • Aman', warnaClass: HIJAU, sehat: true }
                                 : savingRatio > 0
-                                    ? { statusText: savingRatio.toFixed(1) + '% • Hati-hati', warnaClass: 'text-[#F2B01E]', sehat: false }
-                                    : { statusText: savingRatio.toFixed(1) + '% • Perlu ditangani', warnaClass: 'text-red-400', sehat: false })
+                                    ? { statusText: savingRatio.toFixed(1) + '% • Hati-hati', warnaClass: KUNING, sehat: false }
+                                    : { statusText: savingRatio.toFixed(1) + '% • Perlu ditangani', warnaClass: MERAH, sehat: false })
                         },
-                        {
-                            label: '2. Dana Darurat (' + this.multiplierDD + ' Bln)',
-                            ...(ddTargetAktif > 0 && hartaTunai >= ddTargetAktif
-                                ? { statusText: 'Terpenuhi • Aman', warnaClass: 'text-[#16A34A]', sehat: true }
-                                : hartaTunai > 0
-                                    ? { statusText: 'Kurang ' + this.formatRupiah(defisitDD) + ' • Hati-hati', warnaClass: 'text-[#F2B01E]', sehat: false }
-                                    : { statusText: 'Kurang ' + this.formatRupiah(defisitDD) + ' • Perlu ditangani', warnaClass: 'text-red-400', sehat: false })
-                        },
+                        { label: '2. Dana Darurat Masa Kerja (' + this.multiplierDD + ' Bln)', ...dd },
                         {
                             label: '3. Rasio Cicilan (<=30%)',
                             ...(dsr <= 30
-                                ? { statusText: dsr.toFixed(1) + '% • Aman', warnaClass: 'text-[#16A34A]', sehat: true }
+                                ? { statusText: dsr.toFixed(1) + '% • Aman', warnaClass: HIJAU, sehat: true }
                                 : dsr <= 40
-                                    ? { statusText: dsr.toFixed(1) + '% • Hati-hati', warnaClass: 'text-[#F2B01E]', sehat: false }
-                                    : { statusText: dsr.toFixed(1) + '% • Perlu ditangani', warnaClass: 'text-red-400', sehat: false })
+                                    ? { statusText: dsr.toFixed(1) + '% • Hati-hati', warnaClass: KUNING, sehat: false }
+                                    : { statusText: dsr.toFixed(1) + '% • Perlu ditangani', warnaClass: MERAH, sehat: false })
                         },
                         {
                             label: '4. Harta yang Menghasilkan (>50%)',
                             ...(hartaMenghasilkan > 50
-                                ? { statusText: hartaMenghasilkan.toFixed(1) + '% • Aman', warnaClass: 'text-[#16A34A]', sehat: true }
+                                ? { statusText: hartaMenghasilkan.toFixed(1) + '% • Aman', warnaClass: HIJAU, sehat: true }
                                 : hartaMenghasilkan >= 25
-                                    ? { statusText: hartaMenghasilkan.toFixed(1) + '% • Hati-hati', warnaClass: 'text-[#F2B01E]', sehat: false }
-                                    : { statusText: hartaMenghasilkan.toFixed(1) + '% • Perlu ditangani', warnaClass: 'text-red-400', sehat: false })
+                                    ? { statusText: hartaMenghasilkan.toFixed(1) + '% • Hati-hati', warnaClass: KUNING, sehat: false }
+                                    : { statusText: hartaMenghasilkan.toFixed(1) + '% • Perlu ditangani', warnaClass: MERAH, sehat: false })
                         },
-                        {
-                            label: '5. Kelincahan Kekayaan (>=15%)',
-                            ...(kelincahan >= 15
-                                ? { statusText: kelincahan.toFixed(1) + '% • Aman', warnaClass: 'text-[#16A34A]', sehat: true }
-                                : kelincahan >= 5
-                                    ? { statusText: kelincahan.toFixed(1) + '% • Hati-hati', warnaClass: 'text-[#F2B01E]', sehat: false }
-                                    : { statusText: kelincahan.toFixed(1) + '% • Perlu ditangani', warnaClass: 'text-red-400', sehat: false })
-                        },
+                        { label: '5. Kelincahan Kekayaan (>=12 bln)', ...kel },
                         {
                             label: '6. Ketahanan Keuangan (>50%)',
                             ...(ketahanan > 50
-                                ? { statusText: ketahanan.toFixed(1) + '% • Aman', warnaClass: 'text-[#16A34A]', sehat: true }
+                                ? { statusText: ketahanan.toFixed(1) + '% • Aman', warnaClass: HIJAU, sehat: true }
                                 : ketahanan >= 30
-                                    ? { statusText: ketahanan.toFixed(1) + '% • Hati-hati', warnaClass: 'text-[#F2B01E]', sehat: false }
-                                    : { statusText: ketahanan.toFixed(1) + '% • Perlu ditangani', warnaClass: 'text-red-400', sehat: false })
+                                    ? { statusText: ketahanan.toFixed(1) + '% • Hati-hati', warnaClass: KUNING, sehat: false }
+                                    : { statusText: ketahanan.toFixed(1) + '% • Perlu ditangani', warnaClass: MERAH, sehat: false })
                         },
                         {
                             label: '7. Proteksi Kesehatan',
                             ...(proteksi !== '' && proteksi !== 'Belum Ada'
-                                ? { statusText: proteksi + ' • Aman', warnaClass: 'text-[#16A34A]', sehat: true }
+                                ? { statusText: proteksi + ' • Aman', warnaClass: HIJAU, sehat: true }
                                 : proteksi === ''
-                                    ? { statusText: 'Belum Diisi • Hati-hati', warnaClass: 'text-[#F2B01E]', sehat: false }
-                                    : { statusText: 'Belum Ada • Perlu ditangani', warnaClass: 'text-red-400', sehat: false })
+                                    ? { statusText: 'Belum Diisi • Hati-hati', warnaClass: KUNING, sehat: false }
+                                    : { statusText: 'Belum Ada • Perlu ditangani', warnaClass: MERAH, sehat: false })
                         }
                     ];
                 },
 
-                get skorKesehatan() {
+                // Bobot per indikator (total 100), urutan sama dengan daftar indikator:
+                // tabungan 15, dana darurat 25, cicilan 20, harta menghasilkan 7, kelincahan 15, ketahanan 8, proteksi 10
+                get skorMentah() {
                     if (!this.hasAnyFinancialData) return 0;
+                    const bobot = [15, 25, 20, 7, 15, 8, 10];
+                    const nilaiWarna = { 'text-[#16A34A]': 1, 'text-[#F2B01E]': 0.5, 'text-red-400': 0 };
                     const list = this.indikatorKesehatanList;
-                    const lolos = list.filter(i => i.sehat).length;
-                    return Math.round((lolos / list.length) * 100);
+                    let total = 0;
+                    list.forEach((ind, i) => {
+                        const nilai = ind.nilai !== undefined ? ind.nilai : (nilaiWarna[ind.warnaClass] ?? 0);
+                        total += bobot[i] * nilai;
+                    });
+                    return Math.round(total);
+                },
+
+                // Bila dana darurat kurang dari 1 bulan pengeluaran, skor dibatasi maksimal 50
+                get skorKesehatan() {
+                    const mentah = this.skorMentah;
+                    return this.danaDaruratKritis ? Math.min(mentah, 50) : mentah;
+                },
+
+                // Label mengikuti skor (sudah dibatasi bila dana darurat < 1 bulan).
+                get labelSkor() {
+                    if (!this.hasAnyFinancialData) return 'Belum Diisi';
+                    const sk = this.skorKesehatan;
+                    if (this.danaDaruratKritis) return sk >= 50 ? 'Perlu Perhatian' : 'Waspada';
+                    return sk >= 75 ? 'Sehat Prima' : (sk >= 50 ? 'Cukup Sehat' : 'Waspada');
+                },
+
+                get warnaLabelSkor() {
+                    const l = this.labelSkor;
+                    if (l === 'Belum Diisi') return 'bg-white/20 text-gray-200';
+                    if (l === 'Sehat Prima') return 'bg-[#16A34A] text-white';
+                    if (l === 'Cukup Sehat') return 'bg-[#F2B01E] text-[#1A1A1A]';
+                    if (l === 'Perlu Perhatian') return 'bg-orange-500 text-white';
+                    return 'bg-red-600 text-white';
+                },
+
+                get labelDibatasi() {
+                    return this.danaDaruratKritis && this.skorMentah > 50;
                 },
 
                 // ================= KALKULASI TAB 3 =================
@@ -1048,8 +1176,13 @@
                     return (Number(this.formData.pengeluaranRutin) || 0) * Math.pow(1.04, this.sisaWaktuPensiun);
                 },
 
+                // Biaya hidup terus naik 4% per tahun selama masa pensiun (sama dengan simulasi Tab 5)
                 get totalKebutuhanDanaPensiun() {
-                    return this.pengeluaranPensiunBulanan * 12 * this.durasiPensiun;
+                    let total = 0;
+                    for (let t = 0; t < this.durasiPensiun; t++) {
+                        total += this.pengeluaranPensiunBulanan * 12 * Math.pow(1.04, t);
+                    }
+                    return total;
                 },
 
                 // ================= KALKULASI TAB 4 =================
@@ -1079,7 +1212,7 @@
                         return 'Silakan lengkapi data usia, pengeluaran bulanan, serta aset Anda pada Tab 1 hingga Tab 4 untuk melihat evaluasi kesiapan dana pensiun.';
                     }
                     if (this.selisihKesiapanTab4 >= 0) {
-                        return 'Fondasi Anda sangat kuat! Setelah menyisihkan Dana Darurat 12 bulan, dana siap pensiun Anda sudah melampaui kebutuhan dasar. Mari optimalkan di Tab 5 agar kebal terhadap inflasi jangka panjang.';
+                        return 'Fondasi Anda sangat kuat! Setelah menyisihkan Cadangan Kas 12 bulan, dana siap pensiun Anda sudah melampaui kebutuhan dasar. Mari optimalkan di Tab 5 agar kebal terhadap inflasi jangka panjang.';
                     }
                     return 'Jangan panik, jadilah penuh perhitungan! Terlihat selisih kebutuhan dana pensiun. Di Tab 5 kita akan menyusun Strategi 3 Ember, arus kas bisnis ringan, dan pengelolaan sukuk agar masa pensiun tetap tenang dan realistis.';
                 },
@@ -1349,7 +1482,7 @@
                                            (Number(this.formData.passiveIncomePensiun) || 0) +
                                            Math.round((this.ember2Valid * ((Number(this.formData.kuponSukukPersen) || 0) / 100)) / 12);
 
-                    let p1 = `<p><strong>1. Evaluasi Struktur 3 Ember:</strong> Dana Darurat 12 bulan sebesar <strong>${this.formatRupiah(this.ember1KasLikuid)}</strong> sudah diamankan di Ember 1. Sisa dana dialokasikan ke Modal Bisnis <strong>${this.formatRupiah(this.modalBisnisValid)}</strong> (${this.persenModalBisnis.toFixed(1)}%), Ember 2 Sukuk SBN <strong>${this.formatRupiah(this.ember2Valid)}</strong>, dan Ember 3 Emas <strong>${this.formatRupiah(this.ember3Emas)}</strong>.</p>`;
+                    let p1 = `<p><strong>1. Evaluasi Struktur 3 Ember:</strong> Cadangan Kas 12 bulan sebesar <strong>${this.formatRupiah(this.ember1KasLikuid)}</strong> sudah diamankan di Ember 1. Sisa dana dialokasikan ke Modal Bisnis <strong>${this.formatRupiah(this.modalBisnisValid)}</strong> (${this.persenModalBisnis.toFixed(1)}%), Ember 2 Sukuk SBN <strong>${this.formatRupiah(this.ember2Valid)}</strong>, dan Ember 3 Emas <strong>${this.formatRupiah(this.ember3Emas)}</strong>.</p>`;
 
                     let p2 = `<p><strong>2. Arus Kas & Beban Tanggungan:</strong> Total pemasukan pasca pensiun Anda (kupon Sukuk + profit bisnis + passive income) mencapai <strong>${this.formatRupiah(pemasukanPasif)}/bulan</strong>, dibandingkan kebutuhan hidup awal pensiun <strong>${this.formatRupiah(this.pengeluaranPensiunBulanan)}/bulan</strong> ditambah tanggungan aktif <strong>${this.formatRupiah(this.totalTanggunganBulanan)}/bulan</strong>.</p>`;
 
@@ -1377,7 +1510,10 @@
                                 <p>Arus kas Anda aman hingga akhir usia harapan hidup (${this.formData.harapanHidup} tahun) dan berpotensi meninggalkan warisan bernilai sekitar <strong>${this.formatRupiah(estimasiWarisan)}</strong> (termasuk aset properti pribadi & sisa dana investasi) untuk anak cucu.</p>`;
                     } else {
                         const bulanKurang = targetBulan - hasilBulan;
-                        const estimasiDefisit = bulanKurang * this.pengeluaranPensiunBulanan;
+                        let estimasiDefisit = 0;
+                        for (let m = hasilBulan + 1; m <= targetBulan; m++) {
+                            estimasiDefisit += this.pengeluaranPensiunBulanan * Math.pow(1.04, Math.floor((m - 1) / 12));
+                        }
                         const hargaEmas = Number(this.formData.hargaEmasGram) || 1500000;
                         const gramDibutuhkan = Math.ceil(estimasiDefisit / hargaEmas);
                         const stokEmas = Number(this.formData.emasGram) || 0;
@@ -1438,9 +1574,9 @@
                     ]);
 
                     addSection('2. Cek Kesehatan Finansial & Neraca', [
-                        `Skor Kesehatan Finansial: ${this.skorKesehatan}/100 | Kekayaan Bersih: ${this.formatRupiah(this.totalAsetBersih)}`,
+                        `Skor Kesehatan Finansial: ${this.skorKesehatan}/100 (${this.labelSkor}) | Kekayaan Bersih: ${this.formatRupiah(this.totalAsetBersih)}`,
                         `Total Hutang (Informatif): ${this.formatRupiah(this.totalHutangTab2)} | Harta yang Menghasilkan: ${this.rasioHartaMenghasilkan.toFixed(1)}%`,
-                        `Kelincahan Kekayaan: ${this.kelincahanKekayaan.toFixed(1)}% | Ketahanan Keuangan: ${this.ketahananKeuangan.toFixed(1)}%`
+                        `Aset Likuid: ${this.formatRupiah(this.asetLikuid)} (${this.kelincahanKekayaan.toFixed(1)} bln pengeluaran) | Aset Pribadi (tidak likuid): ${this.formatRupiah(this.asetPribadi)} | Ketahanan Keuangan: ${this.ketahananKeuangan.toFixed(1)}%`
                     ]);
 
                     addSection('3. Kebutuhan & Kesiapan Dana Pensiun', [
@@ -1451,7 +1587,7 @@
 
                     addSection('4. Strategi 3 Ember & Hasil Uji Ketahanan', [
                         `Pengurang Rencana Finansial Khusus: ${this.formatRupiah(this.totalRencanaKhusus)}`,
-                        `Ember 1 (Kas Likuid / Dana Darurat 12 Bln): ${this.formatRupiah(this.ember1KasLikuid)}`,
+                        `Ember 1 (Kas Likuid / Cadangan Kas 12 Bln): ${this.formatRupiah(this.ember1KasLikuid)}`,
                         `Alokasi Modal Bisnis Sampingan: ${this.formatRupiah(this.modalBisnisValid)} (${this.persenModalBisnis.toFixed(1)}%) | Target Profit: ${this.formatRupiah(this.formData.targetProfitBisnis)}/bln`,
                         `Ember 2 (Sukuk SBN): ${this.formatRupiah(this.ember2Valid)} (Kupon ${this.formData.kuponSukukPersen || 0}%/thn) | Passive Income: ${this.formatRupiah(this.formData.passiveIncomePensiun)}/bln`,
                         `Ember 3 (Pertumbuhan Emas): ${this.formatRupiah(this.ember3Emas)} (Asumsi naik ${this.formData.kenaikanEmasPersen || 0}%/thn)`,
@@ -1461,7 +1597,7 @@
                     const plainAI = this.aiAnalysisHtml.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
                     const plainAction = this.rekomendasiTindakanHtml.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
 
-                    addSection('5. Kesimpulan Analisis AI & Rekomendasi PRea', [
+                    addSection('5. Kesimpulan Analisis Otomatis & Rekomendasi PRea', [
                         plainAI,
                         '',
                         plainAction
